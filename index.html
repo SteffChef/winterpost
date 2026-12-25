@@ -115,7 +115,7 @@ const GUTSCHEIN = {
     </div>
   </div>
 </main>
-<p id="hint" hidden>Tipp mal die Alpakas an!</p>
+<p id="hint" hidden>Tipp mal die Alpakas und den Weihnachtsmann an!</p>
 <button id="move" hidden>Animation starten</button>
 <button id="sound" aria-label="Ton" aria-pressed="true">
   <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -377,17 +377,56 @@ const fg=new THREE.BufferGeometry(); fg.setAttribute('position',new THREE.Buffer
 const NC=130, conf=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.085),new THREE.MeshStandardMaterial({flatShading:true,roughness:.5}),NC), cs=[]; conf.count=0; conf.frustumCulled=false; scene.add(conf);
 ['#ffc766','#c62f3f','#fff8ee','#3fa39a','#ff9d8a'].forEach((c,k,a)=>{ for(let i=k;i<NC;i+=a.length) conf.setColorAt(i,new Color(c)); });
 
+/* ---------- Weihnachtsmann ---------- */
+function weihnachtsmann(){
+  const RED='#c62f3f', W='#fff8ee', SKIN='#f0b896', DARK='#3c2a38', GOLD='#ffc766', root=new Group(), body=new Group(); root.add(body);
+  const b=new Build();
+  b.add(loft([[.62,0,.5,.52],[.85,.03,.56,.56],[1.15,.05,.55,.55],[1.5,.01,.42,.46],[1.8,0,.27,.33],[1.9,0,.16,.18]],11),RED,{jit:.012,tone:.07});
+  b.add(torus(.51,.095,6,13),W,{at:[0,.66,0],rot:[HALF,0,0],jit:.02}).add(loft([[1.0,.045,.58,.58],[1.15,.045,.575,.575]],11),DARK).add(cube(.06,.24,.28),GOLD,{at:[.61,1.075,0]}).add(cube(.07,.12,.15),DARK,{at:[.615,1.075,0]});
+  b.add(cube(.07,.36,.13),W,{at:[.535,1.36,0],rot:[0,0,.36],jit:.012});
+  // Sack auf dem Rücken
+  b.add(ico(.46,1),'#a5694c',{at:[-.62,1.42,-.16],scale:[.88,1.12,1],jit:.03,tone:.08}).add(cyl(.2,.1,.22,8),'#a5694c',{at:[-.42,2.0,-.26],rot:[0,0,-.35],jit:.015}).add(torus(.115,.035,5,9),GOLD,{at:[-.45,1.91,-.26],rot:[HALF,-.35,0]});
+  body.add(b.mesh());
+  // Kopf mit Bart und Mütze
+  const head=new Group(); head.position.set(.03,2.12,0); body.add(head);
+  const h=new Build(); h.add(ico(.29,1),SKIN,{jit:.008,tone:.03}).add(ico(.07,1),'#e58f78',{at:[.31,-.01,0]});
+  for(const q of [-1,1]) h.add(ico(.06,1),'#ee9a86',{at:[.235,-.045,q*.15]}).add(ico(.09,1),W,{at:[.285,-.1,q*.085],rot:[q*.35,0,0],scale:[.7,.6,1.25]}).add(cube(.04,.035,.11),W,{at:[.262,.135,q*.115],rot:[q*.2,0,0]});
+  h.add(loft([[-.56,.2,.03,.03],[-.42,.19,.13,.15],[-.24,.13,.2,.26],[-.08,.05,.24,.3]],9),W,{jit:.018,tone:.04});
+  for(let i=0;i<16;i++){ const a=(i/15-.5)*3.5; h.add(ico(.085,1),W,{at:[Math.cos(a)*.24,-.13+Math.abs(a)*.075,Math.sin(a)*.285],rot:[R()*3,R()*3,0],tone:.05}); }
+  h.add(torus(.255,.085,6,11),W,{at:[-.02,.2,0],rot:[HALF,0,0],jit:.018}).add(loft([[0,0,.25,.25],[.2,-.03,.2,.2],[.38,-.13,.135,.135],[.48,-.26,.085,.085],[.46,-.38,.04,.04]],9),RED,{at:[-.02,.21,0],jit:.012,tone:.08}).add(ico(.11,1),W,{at:[-.44,.63,0],jit:.018});
+  head.add(h.mesh());
+  const eyeM=new THREE.MeshStandardMaterial({color:'#20151f',roughness:.12}), lidM=new THREE.MeshStandardMaterial({color:SKIN,flatShading:true}), lids=[];
+  for(const q of [-1,1]){ const e=new Mesh(ico(.04,2),eyeM); e.position.set(.262,.06,q*.115); head.add(e); const l=new Mesh(ico(.047,1),lidM); l.position.copy(e.position); l.visible=false; head.add(l); lids.push(l); }
+  // Arme und Beine
+  const arms=[1,-1].map(q=>{ const g=new Group(); g.position.set(0,1.7,q*.31); g.add(new Build().add(loft([[-.62,0,.125,.125],[-.3,0,.145,.145],[.06,0,.14,.13]],7),RED,{jit:.01,tone:.07}).add(torus(.115,.055,5,9),W,{at:[0,-.62,0],rot:[HALF,0,0],jit:.012}).add(ico(.13,1),'#1f6d70',{at:[0,-.76,0],jit:.01}).add(ico(.055),'#1f6d70',{at:[.11,-.7,0]}).mesh()); body.add(g); return g; });
+  const legs=[1,-1].map(q=>{ const g=new Group(); g.position.set(0,.78,q*.23); g.add(new Build().add(loft([[-.5,0,.16,.16],[0,0,.21,.2]],7),RED,{jit:.01}).add(loft([[-.72,0,.165,.15],[-.4,0,.185,.18]],7),DARK).add(cube(.4,.17,.27),DARK,{at:[.09,-.69,0],jit:.012}).add(torus(.165,.05,5,9),W,{at:[0,-.4,0],rot:[HALF,0,0],jit:.012}).mesh()); body.add(g); return g; });
+  return {root,body,head,arms,legs,lids,hop:-9};
+}
+const santa={...weihnachtsmann(),x:5.5,z:.7,s:1.12}; santa.root.scale.setScalar(santa.s); caravan.add(santa.root);
+{ const b=document.createElement('button'); b.className='hit'; b.hidden=true; b.setAttribute('aria-label','Weihnachtsmann antippen'); b.onclick=()=>{ santa.hop=T; hoho(); bubble('Ho ho ho!',santa.x-.2,3.2,santa.z); }; $('pacas').append(b); santa.btn=b; }
+function poseSanta(off,t,walk){
+  const a=santa, rest=1-walk, tt=calm?0:t, hp=clamp((t-a.hop)/.6), up=hp>0&&hp<1&&!calm?Math.sin(hp*Math.PI):0, ph=off*2.6, sw=Math.sin(ph)*walk;
+  a.root.position.set(a.x,height(...toLand(a.x+off,a.z))+up*.35,a.z); a.root.rotation.y=-.9*rest;
+  a.body.position.y=Math.abs(Math.cos(ph))*.05*walk+Math.sin(tt*1.7)*.008; a.body.rotation.x=sw*.05; a.body.rotation.z=-.05*walk;
+  a.legs[0].rotation.z=sw*.55+up*.3; a.legs[1].rotation.z=-sw*.55-up*.3;
+  a.arms[0].rotation.set(lerp(-.25,-2.55+Math.sin(tt*5.5)*.24,rest),0,-sw*.6);   // winkt, sobald er steht
+  a.arms[1].rotation.set(.3+up*.9,0,sw*.35+.25*rest);
+  a.head.rotation.set(Math.sin(tt*1.3)*.06*rest,-.35*walk,up*.15);
+  const bl=!calm&&(tt+1.3)%3.9<.14||up>.05; a.lids.forEach(l=>l.visible=bl);
+}
+
 /* ---------- Kamera und Layout ---------- */
 let W,H,wide,D,feet; const V=new Vector3();
 function layout(){
   W=innerWidth; H=innerHeight; wide=W/H>1.05;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); renderer.setSize(W,H,false);
-  const hv=Math.max(wide?11.2:12, (wide?11.5:7.3)/(W/H)); D=hv/2/Math.tan(14*Math.PI/180); feet=wide?.86:.8;
+  const hv=Math.max(wide?11.2:12, (wide?13.8:7.3)/(W/H)); D=hv/2/Math.tan(14*Math.PI/180); feet=wide?.86:.8;
   camera.aspect=W/H; camera.setViewOffset(W,H,0,-H*(feet-.5-1.7/hv),W,H);
   const [c,x]=wide?[CABINS[0],XMAS[0]]:[CABINS[1],XMAS[1]];
   cabin.position.set(c[0],height(...c)-.1,c[1]); xmas.position.set(x[0],height(...x)-.1,x[1]); xmas.scale.setScalar(wide?1:.85);
   moon.position.set(wide?-54:13,wide?32.5:36,-115); moon.scale.setScalar(.72);
   Object.assign(herd[2],wide?{x:-4.5,z:1.2}:{x:3.7,z:4});
+  Object.assign(santa,wide?{x:5.5,z:.7}:{x:-.2,z:-1.7});
   aim(1,0); camera.updateMatrixWorld();
   V.set(2.9,3.55,0).project(camera); document.documentElement.style.setProperty('--zone',Math.max(150,(1-V.y)/2*H)+'px');
 }
@@ -400,6 +439,7 @@ const screen=(x,y,z)=>{ V.set(x,y,z).project(camera); return [(V.x+1)/2*W,(1-V.y
 function place(){
   const box=(el,x,z,w,h)=>{ const a=screen(x,h,z), b=screen(x,0,z), u=(b[1]-a[1])/h, s=el.style; s.left=a[0]-w*u/2+'px'; s.top=a[1]+'px'; s.width=w*u+'px'; s.height=b[1]-a[1]+'px'; };
   box($('gift'),0,0,1.7,2.1); for(const a of herd) box(a.btn,a.x+.15*a.s,a.z,2.1*a.s,3.4*a.s);
+  box(santa.btn,santa.x,santa.z,1.5,3.1);
 }
 
 /* ---------- Bewegung ---------- */
@@ -416,21 +456,24 @@ function pose(a,off,t,walk){
 }
 
 let state='walk',T=0,last=0,prog=calm?1:0,openAt=0,opened=-1; const WALK=7.5;
-function arrive(){ state='wait'; $('say').textContent='Tipp auf das Geschenk!'; $('gift').hidden=false; herd.forEach(a=>a.btn.hidden=false); }
+function arrive(){ state='wait'; $('say').textContent='Tipp auf das Geschenk!'; $('gift').hidden=false; [...herd,santa].forEach(a=>a.btn.hidden=false); }
 $('gift').onclick=()=>{ if(state!=='wait')return; state='shake'; openAt=T+(calm?0:.9); $('gift').hidden=true; $('hello').classList.add('gone'); audio(); };
 function burst(){
   state='open'; opened=T;
   if(!calm){ conf.count=NC; for(let i=0;i<NC;i++) cs.push({p:[J(.3),1.5,J(.3)],v:[J(4.4),4+Math.random()*6.5,J(4)],r:Math.random()*6,w:J(9)}); }
   $('hello').hidden=true; $('voucherZone').hidden=false; $('hint').hidden=false; $('move').hidden=true;
   const v=$('wrap'), r=v.getBoundingClientRect(), g=screen(0,1.4,0); v.style.setProperty('--dx',g[0]-r.left-r.width/2+'px'); v.style.setProperty('--dy',g[1]-r.top-r.height/2+'px'); v.classList.add('pop'); v.focus({preventScroll:true});
-  herd.forEach((a,i)=>a.hop=T+.12+i*.13); melody();
+  herd.forEach((a,i)=>a.hop=T+.12+i*.13); santa.hop=T+.5; melody();
 }
 const SAYS=['Mmmh!','Neuer Hut!','Hallo du!','Wann geht’s los?','Mmmh?','Schick, oder?','Nur nicht hetzen.']; let said=0;
 function poke(a){
   a.hop=T; a.H[a.hat].visible=false; a.hat=HATS[(HATS.indexOf(a.hat)+1)%4]; a.H[a.hat].visible=true; hum(a.s);
+  bubble(SAYS[said++%SAYS.length],a.x+1.2*a.s,3.5*a.s,a.z);
+}
+function bubble(text,x,y,z){
   document.querySelectorAll('.bubble').forEach(b=>b.remove());
-  const b=document.createElement('div'); b.className='bubble'; b.textContent=SAYS[said++%SAYS.length]; document.body.append(b);
-  const p=screen(a.x+1.2*a.s,3.5*a.s,a.z); b.style.left=clamp(p[0]-10,8,W-b.offsetWidth-8)+'px'; b.style.top=Math.max(6,p[1]-34)+'px'; setTimeout(()=>b.remove(),1800);
+  const b=document.createElement('div'); b.className='bubble'; b.textContent=text; document.body.append(b);
+  const p=screen(x,y,z); b.style.left=clamp(p[0]-10,8,W-b.offsetWidth-8)+'px'; b.style.top=Math.max(6,p[1]-34)+'px'; setTimeout(()=>b.remove(),1800);
 }
 
 /* ---------- Ton ---------- */
@@ -440,6 +483,7 @@ function tone(f,t,d,type,v,f2){ const o=ac.createOscillator(),q=ac.createGain();
 function melody(){ if(!audio())return; const E=659.3,G=784,C=523.3,D=587.3,F=698.5; let t=ac.currentTime+.25;   // Jingle Bells als Spieluhr
   for(const [f,b] of [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1.5],[E,.25],[E,.25],[G,1],[G,1],[F,1],[D,1],[C,4]]){ tone(f*2,t,.9,'sine',.1); tone(f*4,t,.35,'sine',.03); t+=b*.27; } }
 function hum(s){ if(!audio())return; const f=s<1?420:300; tone(f,ac.currentTime,.45,'triangle',.16,f*1.35); }
+function hoho(){ if(!audio())return; [0,.26,.52].forEach((d,i)=>tone(190-i*14,ac.currentTime+d,.24,'triangle',.24,140-i*10)); }
 $('sound').onclick=()=>{ on=!on; $('sound').setAttribute('aria-pressed',on); if(ac) on?ac.resume():ac.suspend(); };
 
 /* ---------- Bild für Bild ---------- */
@@ -451,7 +495,7 @@ function frame(ms){
   const e=prog<.8?prog/.9:1-(1-prog)*(1-prog)/.36, off=-(1-e)*19, walk=state==='walk'?clamp((1-prog)*7):0;
   px+=(mx-px)*Math.min(1,dt*3); py+=(my-py)*Math.min(1,dt*3); if(calm)px=py=0;
   aim(clamp(prog*1.08),t);
-  caravan.position.x=off; herd.forEach(a=>pose(a,off,T,walk)); sled.position.y=height(...toLand(off,0)); sled.rotation.z=walk*Math.sin(T*5)*.008;
+  caravan.position.x=off; herd.forEach(a=>pose(a,off,T,walk)); poseSanta(off,T,walk); sled.position.y=height(...toLand(off,0)); sled.rotation.z=walk*Math.sin(T*5)*.008;
   prints.count=clamp(Math.floor((off+1.6+21)/.215),0,120);
 
   const nud=state==='shake'?Math.sin(T*44)*.06:state==='wait'&&!calm&&T%2.6<.45?Math.sin(T*36)*.03:0; gift.rotation.z=nud; gift.position.x=nud*.4;
@@ -474,8 +518,8 @@ function portrait(){
   const c=$('photo'), narrow=innerWidth<=600; c.width=narrow?900:620; c.height=narrow?250:760;
   renderer.setPixelRatio(1); renderer.setSize(c.width,c.height,false);
   shot=narrow; caravan.position.x=0; herd.forEach(a=>pose(a,0,calm?1:.9,0)); const cam=new THREE.PerspectiveCamera(narrow?17:24,c.width/c.height,.1,400);
-  cam.position.set(6.6,3.1,6.2); cam.lookAt(3.6,narrow?2.85:2.5,.2); flakes.visible=false; herd[1].root.visible=herd[2].root.visible=false; renderer.render(scene,cam);
-  c.getContext('2d').drawImage(renderer.domElement,0,0); flakes.visible=herd[1].root.visible=herd[2].root.visible=true;
+  cam.position.set(6.6,3.1,6.2); cam.lookAt(3.6,narrow?2.85:2.5,.2); flakes.visible=santa.root.visible=false; herd[1].root.visible=herd[2].root.visible=false; renderer.render(scene,cam);
+  c.getContext('2d').drawImage(renderer.domElement,0,0); flakes.visible=santa.root.visible=herd[1].root.visible=herd[2].root.visible=true;
 }
 layout(); portrait(); layout();
 let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(shot!==(innerWidth<=600)) portrait(); layout(); },100); });
